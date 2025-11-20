@@ -1,0 +1,67 @@
+
+USE WAREHOUSE COMPUTE_WH
+
+CREATE OR REPLACE DATABASE DEMO;
+
+CREATE OR REPLACE STAGE my_stg;
+
+show stages;
+
+create or replace file format my_json_ff
+type ="JSON"
+
+SHOW STAGES 
+
+
+SELECT $1
+FROM @demo.PUBLIC.MY_STG (FILE_FORMAT => 'MY_JSON_FF') ;
+
+select
+    t.$1:total::int as record_count,
+    t.$1:count::int as count,
+
+    -- from records key
+    t.$1:records[1].last_update::text as record_ts,
+
+    -- station detail
+    t.$1:records[1].country::text as country,
+    t.$1:records[1].state::text as state,
+    t.$1:records[1].city::text as city,
+    t.$1:records[1].station::text as station,
+    t.$1:records[1].latitude::number(12,7) as latitude,
+    t.$1:records[1].longitude::number(12,7) as longitude,
+
+    -- pollutant detail
+    t.$1:records[1].pollutant_id::text as pollutant_id,
+    t.$1:records[1].pollutant_min::text as pollutant_min,
+    t.$1:records[1].pollutant_max::text as pollutant_max,
+    t.$1:records[1].pollutant_avg::text as pollutant_avg
+FROM @demo.PUBLIC.MY_STG (FILE_FORMAT => 'MY_JSON_FF') as t ;
+
+
+
+
+-- table structure in the stage layer
+select
+    TRY_TO_TIMESTAMP(t.$1:records[0].last_update::text, 'dd-mm-yyyy hh24:mi:ss') as index_record_ts,
+    t.$1:total::int      as record_count,
+    t.$1:version::text   as json_version
+FROM @demo.PUBLIC.MY_STG (FILE_FORMAT => 'MY_JSON_FF') as t ;
+
+
+
+-- table structure in the stage layer
+select
+    TRY_TO_TIMESTAMP(t.$1:records[0].last_update::text, 'dd-mm-yyyy hh24:mi:ss') as index_record_ts,
+    t.$1:total::int    as record_count,
+    t.$1:version::text as json_version,
+
+    -- metadata information
+    metadata$filename           as _stg_file_name,
+    metadata$FILE_LAST_MODIFIED as _stg_file_load_ts,
+    metadata$FILE_CONTENT_KEY   as _stg_file_md5,
+    current_timestamp()         as _copy_data_ts
+FROM @demo.PUBLIC.MY_STG (FILE_FORMAT => 'MY_JSON_FF') as t ;
+
+
+
